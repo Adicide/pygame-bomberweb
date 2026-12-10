@@ -1,12 +1,12 @@
 """Bomber Turma - jogo estilo Bomberman feito com pygame-ce (com sprites).
 Instalar:  pip install pygame-ce
 Rodar:     python main.py
-Os sprites ficam em sprites/personagemN_parado.png, _andando1.png e _andando2.png (N = 1 a 6)."""
+Os sprites ficam em sprites/personagemN_parado.png, _andando1.png e _andando2.png (N = 1 a 9)."""
 import os, random, sys
 import pygame
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-NOMES = ["LG TV", "Toguro", "Renan", "Azevedo", "Minora", "Silvia"]
+NOMES = ["LG TV", "Toguro", "Renan", "Azevedo", "Minora", "Silvia", "Heytor Japão", "Gilberto", "Dani"]
 N = len(NOMES)
 POSES = ["parado", "andando1", "andando2"]
 
@@ -186,7 +186,7 @@ def carregar(i, pose):
 
 
 SPR_P = [[pygame.transform.scale(carregar(i, p), (32, 40)) for p in POSES] for i in range(N)]  # no jogo
-SPR_G = [[pygame.transform.scale(carregar(i, p), (80, 100)) for p in POSES] for i in range(N)]  # no menu
+SPR_G = [[pygame.transform.scale(carregar(i, p), (60, 75)) for p in POSES] for i in range(N)]  # no menu
 
 
 class Ator:
@@ -400,11 +400,37 @@ class Jogo:
             tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 300)))
 
 
+def tela_inicial():
+    """Tela de abertura com a logo (logo.png). Qualquer tecla ou clique começa; Esc fecha o jogo."""
+    try:
+        logo = pygame.image.load(os.path.join(BASE, "logo.png")).convert_alpha()
+        logo = pygame.transform.scale(logo, (logo.get_width() * 3 // 4, logo.get_height() * 3 // 4))
+    except (FileNotFoundError, pygame.error):
+        logo = None   # sem logo.png, mostra só o título em texto
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
+                pygame.quit(); sys.exit()
+            if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+                return
+        tela.fill((20, 22, 31))
+        if logo:
+            tela.blit(logo, logo.get_rect(center=(tela.get_width() // 2, 250)))
+        else:
+            t = fonte_g.render("Bomber Turma", True, (255, 159, 28))
+            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 250)))
+        if (pygame.time.get_ticks() // 500) % 2:
+            t = fonte.render("Aperte qualquer tecla ou clique para começar", True, (220, 220, 220))
+            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+        pygame.display.flip()
+        clock.tick(60)
+
+
 def selecao():
     escolhido = 0
     cartas = []
     for i in range(N):
-        cartas.append(pygame.Rect(40 + (i % 3) * 180, 120 + (i // 3) * 190, 160, 170))
+        cartas.append(pygame.Rect(40 + (i % 3) * 180, 100 + (i // 3) * 130, 160, 120))
     botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
     while True:
         for e in pygame.event.get():
@@ -424,18 +450,18 @@ def selecao():
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
         tela.fill((20, 22, 31))
         t = fonte_g.render("Bomber Turma", True, (255, 159, 28))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 50)))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 34)))
         t = fonte.render("Escolha seu personagem (clique ou setas) e aperte Enter", True, (220, 220, 220))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 90)))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 74)))
         for i, c in enumerate(cartas):
             pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
             if i == escolhido:
                 pygame.draw.rect(tela, (255, 159, 28), c, 3, border_radius=12)
             # o personagem selecionado anda; os outros ficam parados
             quadro = [0, 1, 0, 2][(pygame.time.get_ticks() // 160) % 4] if i == escolhido else 0
-            tela.blit(SPR_G[i][quadro], SPR_G[i][quadro].get_rect(center=(c.centerx, c.y + 70)))
+            tela.blit(SPR_G[i][quadro], SPR_G[i][quadro].get_rect(center=(c.centerx, c.y + 50)))
             n = fonte.render(NOMES[i], True, (255, 255, 255))
-            tela.blit(n, n.get_rect(center=(c.centerx, c.y + 148)))
+            tela.blit(n, n.get_rect(center=(c.centerx, c.y + 102)))
         pygame.draw.rect(tela, (255, 159, 28), botao, border_radius=10)
         t = fonte.render("JOGAR", True, (0, 0, 0))
         tela.blit(t, t.get_rect(center=botao.center))
@@ -501,6 +527,7 @@ def selecao_mapa():
 
 
 def main():
+    tela_inicial()
     while True:
         escolhido = selecao()
         idx_mapa = selecao_mapa()
