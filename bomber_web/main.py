@@ -419,6 +419,8 @@ def selecao():
             if e.type == pygame.KEYDOWN:
                 if e.key == pygame.K_RIGHT: escolhido = (escolhido + 1) % len(cartas)
                 if e.key == pygame.K_LEFT: escolhido = (escolhido - 1) % len(cartas)
+                if e.key == pygame.K_DOWN: escolhido = (escolhido + 3) % len(cartas)
+                if e.key == pygame.K_UP: escolhido = (escolhido - 3) % len(cartas)
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
         tela.fill((20, 22, 31))
         t = fonte_g.render("Bomber Turma", True, (255, 159, 28))
