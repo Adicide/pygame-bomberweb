@@ -15,6 +15,155 @@ CORES = [(255, 89, 94), (25, 130, 196), (138, 201, 38), (255, 202, 58)]
 DIRS = [(0, -1), (0, 1), (-1, 0), (1, 0)]
 SPAWNS = [(1, 1), (13, 11), (13, 1), (1, 11)]
 
+# ---------- MAPAS ----------
+# Cada mapa é uma lista de 13 linhas com 15 caracteres:
+#   #  parede fixa (indestrutível)      .  chão livre
+#   X  bloco destrutível (sempre existe) *  bloco destrutível (aparece em ~70% das partidas, sorteado)
+# A borda precisa ser toda de '#'. Blocos '*' perto dos cantos de nascimento são removidos
+# automaticamente, assim ninguém começa preso. Para criar um mapa novo, é só copiar um e editar.
+MAPAS = [
+    {
+        "nome": "Clássico",
+        "tema": {"chao": ((46, 125, 50), (42, 112, 48)), "parede": (75, 79, 107),
+                 "bloco": (181, 101, 29), "bloco_borda": (122, 63, 10)},
+        "layout": [
+            "###############",
+            "#*************#",
+            "#*#*#*#*#*#*#*#",
+            "#*************#",
+            "#*#*#*#*#*#*#*#",
+            "#*************#",
+            "#*#*#*#*#*#*#*#",
+            "#*************#",
+            "#*#*#*#*#*#*#*#",
+            "#*************#",
+            "#*#*#*#*#*#*#*#",
+            "#*************#",
+            "###############",
+        ],
+    },
+    {
+        "nome": "Deserto",
+        "tema": {"chao": ((222, 184, 110), (212, 174, 100)), "parede": (100, 85, 70),
+                 "bloco": (160, 82, 45), "bloco_borda": (110, 50, 25)},
+        "layout": [
+            "###############",
+            "#...*.*.*.*...#",
+            "#.#.........#.#",
+            "#.*..##.##..*.#",
+            "#.*.........*.#",
+            "#*..#.***.#..*#",
+            "#...*.#.#.*...#",
+            "#*..#.***.#..*#",
+            "#.*.........*.#",
+            "#.*..##.##..*.#",
+            "#.#.........#.#",
+            "#...*.*.*.*...#",
+            "###############",
+        ],
+    },
+    {
+        "nome": "Labirinto",
+        "tema": {"chao": ((96, 96, 104), (88, 88, 96)), "parede": (40, 40, 56),
+                 "bloco": (140, 90, 60), "bloco_borda": (90, 55, 30)},
+        "layout": [
+            "###############",
+            "#.....#.#.....#",
+            "#.###.#.#.###.#",
+            "#.*.........*.#",
+            "#.#.###.###.#.#",
+            "#*#.*.....*.#*#",
+            "#...*.#.#.*...#",
+            "#*#.*.....*.#*#",
+            "#.#.###.###.#.#",
+            "#.*.........*.#",
+            "#.###.#.#.###.#",
+            "#.....#.#.....#",
+            "###############",
+        ],
+    },
+    {
+        "nome": "Gelo",
+        "tema": {"chao": ((176, 214, 235), (166, 204, 226)), "parede": (70, 100, 150),
+                 "bloco": (235, 245, 255), "bloco_borda": (120, 150, 190)},
+        "layout": [
+            "###############",
+            "#.............#",
+            "#.*.*..#..*.*.#",
+            "#...*..#..*...#",
+            "#.#.#..*..#.#.#",
+            "#..*...#...*..#",
+            "#.####.*.####.#",
+            "#..*...#...*..#",
+            "#.#.#..*..#.#.#",
+            "#...*..#..*...#",
+            "#.*.*..#..*.*.#",
+            "#.............#",
+            "###############",
+        ],
+    },
+    {
+        "nome": "Diamante",
+        "tema": {"chao": ((60, 48, 84), (54, 42, 76)), "parede": (28, 22, 44),
+                 "bloco": (120, 80, 150), "bloco_borda": (80, 50, 110)},
+        "layout": [
+            "###############",
+            "#.*.........*.#",
+            "#*.....*.....*#",
+            "#...*.#*#.*...#",
+            "#..*.#*.*#.*..#",
+            "#.*.#*...*#.*.#",
+            "#..**.....**..#",
+            "#.*.#*...*#.*.#",
+            "#..*.#*.*#.*..#",
+            "#...*.#*#.*...#",
+            "#*.....*.....*#",
+            "#.*.........*.#",
+            "###############",
+        ],
+    },
+    {
+        "nome": "Fortalezas",
+        "tema": {"chao": ((120, 120, 125), (112, 112, 118)), "parede": (60, 70, 90),
+                 "bloco": (160, 60, 50), "bloco_borda": (110, 35, 30)},
+        "layout": [
+            "###############",
+            "#..#.......#..#",
+            "#..*.......*..#",
+            "#.##.......##.#",
+            "#.....*.*.....#",
+            "#..**.*.*.**..#",
+            "#.*.#.#.#.#.*.#",
+            "#..**.*.*.**..#",
+            "#.....*.*.....#",
+            "#.##.......##.#",
+            "#..*.......*..#",
+            "#..#.......#..#",
+            "###############",
+        ],
+    },
+]
+
+
+def validar_mapa(m):
+    """Avisa cedo (com mensagem clara) se algum mapa estiver com erro de digitação."""
+    lay, nome = m["layout"], m["nome"]
+    if len(lay) != H or any(len(l) != W for l in lay):
+        raise ValueError(f"Mapa '{nome}': precisa ter {H} linhas de {W} caracteres.")
+    for y, l in enumerate(lay):
+        for x, c in enumerate(l):
+            if c not in "#.X*":
+                raise ValueError(f"Mapa '{nome}': caractere inválido '{c}' na linha {y}, coluna {x}.")
+            if (x in (0, W - 1) or y in (0, H - 1)) and c != "#":
+                raise ValueError(f"Mapa '{nome}': a borda precisa ser toda de '#' (linha {y}, coluna {x}).")
+    for sx, sy in SPAWNS:
+        if lay[sy][sx] == "#":
+            raise ValueError(f"Mapa '{nome}': o ponto de nascimento ({sx}, {sy}) está em uma parede.")
+
+
+for _m in MAPAS:
+    validar_mapa(_m)
+
 pygame.init()
 tela = pygame.display.set_mode((W * T, H * T + HUD))
 pygame.display.set_caption("Bomber Turma")
@@ -49,16 +198,25 @@ class Ator:
 
 
 class Jogo:
-    def __init__(self, escolhido):
+    def __init__(self, escolhido, mapa):
+        self.mapa, self.tema = mapa, mapa["tema"]
         self.grade = [[0] * W for _ in range(H)]
         self.pu = [[None] * W for _ in range(H)]
         self.bombas, self.fogos = [], []
         for y in range(H):
             for x in range(W):
-                borda = x in (0, W - 1) or y in (0, H - 1) or (x % 2 == 0 and y % 2 == 0)
+                c = mapa["layout"][y][x]
                 perto = any(abs(sx - x) + abs(sy - y) < 3 for sx, sy in SPAWNS)
-                self.grade[y][x] = 1 if borda else (2 if not perto and random.random() < .7 else 0)
-                if random.random() < .3:
+                if c == "#":
+                    g = 1
+                elif c == "X":
+                    g = 2
+                elif c == "*":
+                    g = 2 if not perto and random.random() < .7 else 0
+                else:
+                    g = 0
+                self.grade[y][x] = g
+                if g != 1 and random.random() < .3:
                     self.pu[y][x] = random.choice("rb")
         outros = [i for i in range(N) if i != escolhido]
         random.shuffle(outros)
@@ -205,10 +363,11 @@ class Jogo:
             for x in range(W):
                 g = self.grade[y][x]
                 r = pygame.Rect(x * T, y * T + HUD, T, T)
-                cor = (75, 79, 107) if g == 1 else (181, 101, 29) if g == 2 else ((46, 125, 50) if (x + y) % 2 else (42, 112, 48))
+                tm = self.tema
+                cor = tm["parede"] if g == 1 else tm["bloco"] if g == 2 else tm["chao"][(x + y) % 2]
                 pygame.draw.rect(tela, cor, r)
                 if g == 2:
-                    pygame.draw.rect(tela, (122, 63, 10), r.inflate(-6, -6), 2)
+                    pygame.draw.rect(tela, tm["bloco_borda"], r.inflate(-6, -6), 2)
                 p = self.pu[y][x]
                 if g == 0 and p:
                     pygame.draw.rect(tela, (255, 89, 94) if p == "r" else (25, 130, 196), r.inflate(-20, -20))
@@ -282,10 +441,71 @@ def selecao():
         clock.tick(60)
 
 
+def previa(m, cel=8):
+    """Desenha uma miniatura do mapa (usada na tela de escolha)."""
+    tm = m["tema"]
+    s = pygame.Surface((W * cel, H * cel))
+    for y, linha in enumerate(m["layout"]):
+        for x, c in enumerate(linha):
+            cor = tm["parede"] if c == "#" else tm["bloco"] if c in "X*" else tm["chao"][(x + y) % 2]
+            pygame.draw.rect(s, cor, (x * cel, y * cel, cel, cel))
+    for k, (sx, sy) in enumerate(SPAWNS):   # bolinhas coloridas = pontos de nascimento
+        pygame.draw.circle(s, CORES[k], (sx * cel + cel // 2, sy * cel + cel // 2), cel // 2 - 1)
+    return s
+
+
+PREVIAS = [previa(m) for m in MAPAS]
+
+
+def selecao_mapa():
+    """Retorna o índice do mapa escolhido, ou None se o jogador apertar Esc (volta aos personagens)."""
+    escolhido = 0
+    cartas = [pygame.Rect(40 + (i % 3) * 180, 120 + (i // 3) * 190, 160, 170) for i in range(len(MAPAS))]
+    botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT:
+                pygame.quit(); sys.exit()
+            if e.type == pygame.MOUSEBUTTONDOWN:
+                for i, c in enumerate(cartas):
+                    if c.collidepoint(e.pos):
+                        escolhido = i
+                if botao.collidepoint(e.pos):
+                    return escolhido
+            if e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_ESCAPE: return None
+                if e.key == pygame.K_RIGHT: escolhido = (escolhido + 1) % len(cartas)
+                if e.key == pygame.K_LEFT: escolhido = (escolhido - 1) % len(cartas)
+                if e.key == pygame.K_DOWN: escolhido = (escolhido + 3) % len(cartas)
+                if e.key == pygame.K_UP: escolhido = (escolhido - 3) % len(cartas)
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
+        tela.fill((20, 22, 31))
+        t = fonte_g.render("Escolha o mapa", True, (255, 159, 28))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 50)))
+        t = fonte.render("Clique ou use as setas, Enter para jogar   |   Esc = voltar", True, (220, 220, 220))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 90)))
+        for i, c in enumerate(cartas):
+            pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
+            if i == escolhido:
+                pygame.draw.rect(tela, (255, 159, 28), c, 3, border_radius=12)
+            tela.blit(PREVIAS[i], PREVIAS[i].get_rect(center=(c.centerx, c.y + 70)))
+            n = fonte.render(MAPAS[i]["nome"], True, (255, 255, 255))
+            tela.blit(n, n.get_rect(center=(c.centerx, c.y + 148)))
+        pygame.draw.rect(tela, (255, 159, 28), botao, border_radius=10)
+        t = fonte.render("JOGAR", True, (0, 0, 0))
+        tela.blit(t, t.get_rect(center=botao.center))
+        pygame.display.flip()
+        clock.tick(60)
+
+
 def main():
     while True:
         escolhido = selecao()
-        jogo = Jogo(escolhido)
+        idx_mapa = selecao_mapa()
+        if idx_mapa is None:      # Esc na tela de mapa -> volta à escolha de personagem
+            continue
+        mapa = MAPAS[idx_mapa]
+        jogo = Jogo(escolhido, mapa)
         while True:
             dt = clock.tick(60)
             for e in pygame.event.get():
@@ -296,7 +516,7 @@ def main():
                         break
                     if e.key in (pygame.K_SPACE, pygame.K_RETURN):
                         if jogo.fim:
-                            jogo = Jogo(escolhido)
+                            jogo = Jogo(escolhido, mapa)
                         else:
                             jogo.por_bomba(jogo.atores[0])
             else:
