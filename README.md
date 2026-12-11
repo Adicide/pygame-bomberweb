@@ -1,4 +1,4 @@
-# BomberWeb: O bomberman de Infoweb no Pygame
+# BomberWeb: O Bomberman de Infoweb no Pygame
 Projeto da disciplina de Introdução à Lógica e Programação, focado em fazer um jogo estilo Bomberman no Pygame usando os conteúdos aprendidos ao longo do ano.
 ### *OBS: ESSE PROJETO NÃO É OFICIAL, APENAS SERVE COMO UM PROJETO ESCOLAR!!!*
 
