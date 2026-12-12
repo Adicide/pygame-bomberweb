@@ -1,4 +1,4 @@
-"""Bomber Turma - jogo estilo Bomberman feito com pygame-ce (com sprites).
+"""BomberWeb - jogo estilo Bomberman feito com pygame-ce (com sprites).
 Instalar:  pip install pygame-ce
 Rodar:     python main.py
 Os sprites ficam em sprites/personagemN_parado.png, _andando1.png e _andando2.png (N = 1 a 9)."""
@@ -166,7 +166,7 @@ for _m in MAPAS:
 
 pygame.init()
 tela = pygame.display.set_mode((W * T, H * T + HUD))
-pygame.display.set_caption("Bomber Turma")
+pygame.display.set_caption("BomberWeb")
 clock = pygame.time.Clock()
 fonte = pygame.font.SysFont(None, 24)
 fonte_g = pygame.font.SysFont(None, 56)
@@ -401,9 +401,9 @@ class Jogo:
 
 
 def tela_inicial():
-    """Tela de abertura com a logo (logo.png). Qualquer tecla ou clique começa; Esc fecha o jogo."""
+    """Tela de abertura com a logo (sprites/logo.png). Qualquer tecla ou clique começa; Esc fecha o jogo."""
     try:
-        logo = pygame.image.load(os.path.join(BASE, "logo.png")).convert_alpha()
+        logo = pygame.image.load(os.path.join(BASE, "sprites", "logo.png")).convert_alpha()
         logo = pygame.transform.scale(logo, (logo.get_width() * 3 // 4, logo.get_height() * 3 // 4))
     except (FileNotFoundError, pygame.error):
         logo = None   # sem logo.png, mostra só o título em texto
@@ -417,7 +417,7 @@ def tela_inicial():
         if logo:
             tela.blit(logo, logo.get_rect(center=(tela.get_width() // 2, 250)))
         else:
-            t = fonte_g.render("Bomber Turma", True, (255, 159, 28))
+            t = fonte_g.render("BomberWeb", True, (255, 159, 28))
             tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 250)))
         if (pygame.time.get_ticks() // 500) % 2:
             t = fonte.render("Aperte qualquer tecla ou clique para começar", True, (220, 220, 220))
@@ -449,7 +449,7 @@ def selecao():
                 if e.key == pygame.K_UP: escolhido = (escolhido - 3) % len(cartas)
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
         tela.fill((20, 22, 31))
-        t = fonte_g.render("Bomber Turma", True, (255, 159, 28))
+        t = fonte_g.render("BomberWeb", True, (255, 159, 28))
         tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 34)))
         t = fonte.render("Escolha seu personagem (clique ou setas) e aperte Enter", True, (220, 220, 220))
         tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 74)))
