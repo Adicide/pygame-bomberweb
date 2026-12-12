@@ -165,6 +165,11 @@ for _m in MAPAS:
     validar_mapa(_m)
 
 pygame.init()
+try:   # ícone da janela: usa a logo do jogo (definir antes do set_mode, como o pygame recomenda)
+    _icone = pygame.transform.smoothscale(pygame.image.load(os.path.join(BASE, "sprites", "logo.png")), (32, 32))
+    pygame.display.set_icon(_icone)
+except (FileNotFoundError, pygame.error):
+    pass   # sem sprites/logo.png, mantém o ícone padrão
 tela = pygame.display.set_mode((W * T, H * T + HUD))
 pygame.display.set_caption("BomberWeb")
 clock = pygame.time.Clock()
