@@ -9,4 +9,4 @@ Projeto da disciplina de Introdução à Lógica e Programação, focado em faze
 ## Recursos que vão usados
 - Python;
 - Pygame-CE;
-- Claude Code (dispondo do FreeLLMAPI), usado para refinação estratégica do código.
+- Claude Code (dispondo do [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi)), usado para refinação estratégica do código.
