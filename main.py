@@ -604,12 +604,13 @@ def selecao_mapa():
 def main():
     abertura()
     while True:
-        tela_inicial()
-    while True:
-        escolhido = selecao()
-        idx_mapa = selecao_mapa()
-        if idx_mapa is None:      # Esc na tela de mapa -> volta à escolha de personagem
-            continue
+        tela_inicial()   # menu; só sai daqui quando o jogador escolhe "Jogar"
+        while True:
+            escolhido = selecao()
+            idx_mapa = selecao_mapa()
+            if idx_mapa is None:      # Esc na tela de mapa -> volta à escolha de personagem
+                continue
+            break
         mapa = MAPAS[idx_mapa]
         jogo = Jogo(escolhido, mapa)
         while True:
