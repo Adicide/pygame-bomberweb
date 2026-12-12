@@ -175,6 +175,8 @@ pygame.display.set_caption("BomberWeb")
 clock = pygame.time.Clock()
 fonte = pygame.font.SysFont(None, 24)
 fonte_g = pygame.font.SysFont(None, 56)
+fonte_m = pygame.font.SysFont(None, 28)   # subtítulos e botões
+fonte_p = pygame.font.SysFont(None, 20)   # textos longos (manual e avisos)
 
 
 def carregar(i, pose):
@@ -406,8 +408,8 @@ class Jogo:
             tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 300)))
 
 
-def tela_inicial():
-    """Tela de abertura com a logo (sprites/logo.png). Qualquer tecla ou clique começa; Esc fecha o jogo."""
+def abertura():
+    """Tela de abertura com a logo (sprites/logo.png). Enter ou clique vai para o menu; Esc fecha o jogo."""
     try:
         logo = pygame.image.load(os.path.join(BASE, "sprites", "logo.png")).convert_alpha()
         logo = pygame.transform.scale(logo, (logo.get_width() * 3 // 4, logo.get_height() * 3 // 4))
@@ -417,7 +419,7 @@ def tela_inicial():
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
                 pygame.quit(); sys.exit()
-            if e.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+            if e.type == pygame.MOUSEBUTTONDOWN or (e.type == pygame.KEYDOWN and e.key in (pygame.K_RETURN, pygame.K_SPACE)):
                 return
         tela.fill((20, 22, 31))
         if logo:
@@ -426,10 +428,83 @@ def tela_inicial():
             t = fonte_g.render("BomberWeb", True, (255, 159, 28))
             tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 250)))
         if (pygame.time.get_ticks() // 500) % 2:
-            t = fonte.render("Aperte qualquer tecla ou clique para começar", True, (220, 220, 220))
+            t = fonte.render("Aperte Enter para começar", True, (220, 220, 220))
             tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
         pygame.display.flip()
         clock.tick(60)
+
+
+def desenhar_menu(opcoes, selecionado, titulo):
+    tela.fill((20, 22, 31))
+    t = fonte_g.render(titulo, True, (255, 159, 28))
+    tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 50)))
+    for i, op in enumerate(opcoes):
+        y = 150 + i * 80
+        cor = (255, 159, 28) if i == selecionado else (220, 220, 220)
+        t = fonte_m.render(op, True, cor)
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, y)))
+    pygame.display.flip()
+
+
+def menu_manual():
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE: return
+        tela.fill((20, 22, 31))
+        t = fonte_g.render("Manual", True, (255, 159, 28))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 40)))
+        texto = [
+            "Objetivo: Elimine todos os outros jogadores/bots usando bombas.",
+            "Controles: WASD ou Setas para mover; Espaço/Enter para soltar bomba.",
+            "Power-ups:",
+            "- R (Vermelho): Aumenta o alcance da explosão.",
+            "- + (Azul): Aumenta o número de bombas que você pode ter ativas.",
+            "Dicas: Cuidado para não se prender com suas próprias bombas!",
+            "Aperte Esc para voltar."
+        ]
+        for i, linha in enumerate(texto):
+            t = fonte_p.render(linha, True, (255, 255, 255))
+            tela.blit(t, (40, 100 + i * 30))
+        pygame.display.flip()
+        clock.tick(60)
+
+
+def menu_config():
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE: return
+        tela.fill((20, 22, 31))
+        t = fonte_g.render("Configurações", True, (255, 159, 28))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 40)))
+        t = fonte_m.render("Em breve: Áudio e efeitos sonoros", True, (220, 220, 220))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 200)))
+        t = fonte_p.render("Aperte Esc para voltar.", True, (150, 150, 150))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+        pygame.display.flip()
+        clock.tick(60)
+
+
+def tela_inicial():
+    """Menu principal com opções."""
+    opcoes = ["Jogar", "Manual", "Configurações", "Sair"]
+    selecionado = 0
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_UP: selecionado = (selecionado - 1) % len(opcoes)
+                if e.key == pygame.K_DOWN: selecionado = (selecionado + 1) % len(opcoes)
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    if selecionado == 0: return # jogar
+                    elif selecionado == 1: menu_manual()
+                    elif selecionado == 2: menu_config()
+                    elif selecionado == 3:
+                        pygame.quit(); sys.exit()
+        desenhar_menu(opcoes, selecionado, "BomberWeb")
+        clock.tick(60)
+
 
 
 def selecao():
@@ -498,14 +573,7 @@ def selecao_mapa():
     botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
     while True:
         for e in pygame.event.get():
-            if e.type == pygame.QUIT:
-                pygame.quit(); sys.exit()
-            if e.type == pygame.MOUSEBUTTONDOWN:
-                for i, c in enumerate(cartas):
-                    if c.collidepoint(e.pos):
-                        escolhido = i
-                if botao.collidepoint(e.pos):
-                    return escolhido
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
             if e.type == pygame.KEYDOWN:
                 if e.key == pygame.K_ESCAPE: return None
                 if e.key == pygame.K_RIGHT: escolhido = (escolhido + 1) % len(cartas)
@@ -533,7 +601,9 @@ def selecao_mapa():
 
 
 def main():
-    tela_inicial()
+    abertura()
+    while True:
+        tela_inicial()
     while True:
         escolhido = selecao()
         idx_mapa = selecao_mapa()
