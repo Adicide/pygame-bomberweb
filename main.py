@@ -206,7 +206,7 @@ class Ator:
 
 
 class Jogo:
-    def __init__(self, escolhido, mapa, num_jogadores=1):
+    def __init__(self, personagens, mapa, num_jogadores=1):
         self.mapa, self.tema = mapa, mapa["tema"]
         self.grade = [[0] * W for _ in range(H)]
         self.pu = [[None] * W for _ in range(H)]
@@ -229,12 +229,10 @@ class Jogo:
         self.num_jogadores = num_jogadores
         atores_info = []
         if num_jogadores >= 1:
-            atores_info.append((escolhido, 0, 1))   # jogador 1 (WASD): spawn (1,1)
+            atores_info.append((personagens[0], 0, 1))   # jogador 1 (WASD): spawn (1,1)
         if num_jogadores >= 2:
-            outros = [i for i in range(N) if i != escolhido]
-            random.shuffle(outros)
-            atores_info.append((outros[0], 1, 2))   # jogador 2 (Setas): personagem aleatório, spawn (13,11)
-        usados = [info[0] for info in atores_info]
+            atores_info.append((personagens[1], 1, 2))   # jogador 2 (Setas): spawn (13,11)
+        usados = [p for p in personagens if p is not None]
         outros = [i for i in range(N) if i not in usados]
         random.shuffle(outros)
         for i in range(4 - len(atores_info)):   # completa com bots até 4 atores
@@ -570,45 +568,96 @@ def escolha_modo():
         clock.tick(60)
 
 
-def selecao():
-    escolhido = 0
+def selecao(num_jogadores):
+    """Escolhe o personagem do J1 e, se num_jogadores==2, do J2."""
+    escolhidos = [None, None]
+    jogador_atual = 0  # 0 para J1, 1 para J2
+
     cartas = []
     for i in range(N):
         cartas.append(pygame.Rect(40 + (i % 3) * 180, 100 + (i // 3) * 130, 160, 120))
     botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
+
+    # Índice do personagem sendo focado pelo cursor
+    foco = 0
+
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT:
                 pygame.quit(); sys.exit()
             if e.type == pygame.MOUSEBUTTONDOWN:
                 for i, c in enumerate(cartas):
-                    if c.collidepoint(e.pos):
-                        escolhido = i
-                if botao.collidepoint(e.pos):
-                    return escolhido
+                    if c.collidepoint(e.pos) and i not in escolhidos:
+                        escolhidos[jogador_atual] = i
+                        if num_jogadores == 2:
+                            if jogador_atual == 0:
+                                jogador_atual = 1
+                            else:
+                                return escolhidos
+                        else:
+                            return escolhidos
+                        break  # Sai do for para não processar outros cliques
+                else:  # Só processa o clique no botão se não clicou em nenhum cartão
+                    if botao.collidepoint(e.pos):
+                        if num_jogadores == 2 and jogador_atual == 0:
+                            jogador_atual = 1
+                        else:
+                            return escolhidos
             if e.type == pygame.KEYDOWN:
-                if e.key == pygame.K_RIGHT: escolhido = (escolhido + 1) % len(cartas)
-                if e.key == pygame.K_LEFT: escolhido = (escolhido - 1) % len(cartas)
-                if e.key == pygame.K_DOWN: escolhido = (escolhido + 3) % len(cartas)
-                if e.key == pygame.K_UP: escolhido = (escolhido - 3) % len(cartas)
-                if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
+                if e.key == pygame.K_ESCAPE: return None
+                if e.key == pygame.K_RIGHT: foco = (foco + 1) % len(cartas)
+                if e.key == pygame.K_LEFT: foco = (foco - 1) % len(cartas)
+                if e.key == pygame.K_DOWN: foco = (foco + 3) % len(cartas)
+                if e.key == pygame.K_UP: foco = (foco - 3) % len(cartas)
+
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    if foco not in escolhidos:
+                        escolhidos[jogador_atual] = foco
+                    if num_jogadores == 2:
+                        if jogador_atual == 0:
+                            jogador_atual = 1
+                        else:
+                            return escolhidos
+                    else:
+                        return escolhidos
+
         tela.fill((20, 22, 31))
         t = fonte_g.render("BomberWeb", True, (255, 159, 28))
         tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 34)))
-        t = fonte.render("Escolha seu personagem (clique ou setas) e aperte Enter", True, (220, 220, 220))
+
+        txt_jogador = f"J{jogador_atual + 1}: Escolha seu personagem"
+        t = fonte.render(txt_jogador, True, (220, 220, 220))
         tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 74)))
+
         for i, c in enumerate(cartas):
-            pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
-            if i == escolhido:
-                pygame.draw.rect(tela, (255, 159, 28), c, 3, border_radius=12)
-            # o personagem selecionado anda; os outros ficam parados
-            quadro = [0, 1, 0, 2][(pygame.time.get_ticks() // 160) % 4] if i == escolhido else 0
+            cor_borda = (255, 159, 28) if i == foco else (35, 39, 56)
+            # Destaque se já foi escolhido
+            cor_fundo = (80, 80, 80) if i in escolhidos else (35, 39, 56)
+
+            pygame.draw.rect(tela, cor_fundo, c, border_radius=12)
+            pygame.draw.rect(tela, cor_borda, c, 3 if i == foco else 1, border_radius=12)
+
+            quadro = [0, 1, 0, 2][(pygame.time.get_ticks() // 160) % 4] if i == foco else 0
             tela.blit(SPR_G[i][quadro], SPR_G[i][quadro].get_rect(center=(c.centerx, c.y + 50)))
             n = fonte.render(NOMES[i], True, (255, 255, 255))
             tela.blit(n, n.get_rect(center=(c.centerx, c.y + 102)))
+
+        # Desenhar botão de avançar/confirmação
         pygame.draw.rect(tela, (255, 159, 28), botao, border_radius=10)
-        t = fonte.render("JOGAR", True, (0, 0, 0))
+        t = fonte.render("OK", True, (0, 0, 0))
         tela.blit(t, t.get_rect(center=botao.center))
+
+        # Se em modo 2 jogadores e Jogador 2 já escolheu, mostrar texto de instrução
+        if num_jogadores == 1:
+            t = fonte.render("Enter/ESPAÇO para confirmar", True, (150, 150, 150))
+            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+        elif num_jogadores == 2 and jogador_atual == 0:
+            t = fonte.render("Clique em um personagem para continuar", True, (150, 150, 150))
+            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+        elif num_jogadores == 2 and jogador_atual == 1:
+            t = fonte.render("Enter/ESPAÇO para confirmar", True, (150, 150, 150))
+            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+
         pygame.display.flip()
         clock.tick(60)
 
@@ -670,13 +719,22 @@ def main():
         modo = escolha_modo()
         if modo is None: continue   # Esc na tela de modo -> volta ao menu
         while True:
-            escolhido = selecao()
-            idx_mapa = selecao_mapa()
-            if idx_mapa is None:      # Esc na tela de mapa -> volta à escolha de personagem
+            personagens = selecao(modo)
+            if personagens is None: continue # Esc -> volta ao modo
+
+            while True:
+                idx_mapa = selecao_mapa()
+                if idx_mapa is None:      # Esc na tela de mapa -> volta à escolha de personagem
+                    personagens = selecao(modo)
+                    if personagens is None: break
+                    continue
+                break
+            else:
                 continue
             break
         mapa = MAPAS[idx_mapa]
-        jogo = Jogo(escolhido, mapa, modo)
+        # Ajustar Jogo para receber lista de personagens
+        jogo = Jogo(personagens, mapa, modo)
         while True:
             dt = clock.tick(60)
             for e in pygame.event.get():
@@ -687,7 +745,7 @@ def main():
                         break
                     if e.key in (pygame.K_SPACE, pygame.K_RETURN):
                         if jogo.fim:
-                            jogo = Jogo(escolhido, mapa, modo)
+                            jogo = Jogo(personagens, mapa, modo)
                         else:
                             if modo >= 2:   # 2P: J1 usa ESPAÇO, J2 usa ENTER
                                 if jogo.atores[0].jogador_id == 1 and e.key == pygame.K_SPACE:
