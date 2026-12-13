@@ -197,15 +197,16 @@ SPR_G = [[pygame.transform.scale(carregar(i, p), (60, 75)) for p in POSES] for i
 
 
 class Ator:
-    def __init__(self, ident, pos, humano, cor):
+    def __init__(self, ident, pos, humano, cor, jogador_id=None):
         self.id, self.x, self.y = ident, pos[0], pos[1]
         self.humano, self.vivo, self.cd = humano, True, 0
         self.max_bombas, self.alcance, self.cor = 1, 2, cor
         self.mov, self.passo = 0, 0   # animação de caminhada
+        self.jogador_id = jogador_id   # 1 = WASD + Espaço, 2 = Setas + Enter (None = bot)
 
 
 class Jogo:
-    def __init__(self, escolhido, mapa):
+    def __init__(self, escolhido, mapa, num_jogadores=1):
         self.mapa, self.tema = mapa, mapa["tema"]
         self.grade = [[0] * W for _ in range(H)]
         self.pu = [[None] * W for _ in range(H)]
@@ -225,10 +226,21 @@ class Jogo:
                 self.grade[y][x] = g
                 if g != 1 and random.random() < .3:
                     self.pu[y][x] = random.choice("rb")
-        outros = [i for i in range(N) if i != escolhido]
+        self.num_jogadores = num_jogadores
+        atores_info = []
+        if num_jogadores >= 1:
+            atores_info.append((escolhido, 0, 1))   # jogador 1 (WASD): spawn (1,1)
+        if num_jogadores >= 2:
+            outros = [i for i in range(N) if i != escolhido]
+            random.shuffle(outros)
+            atores_info.append((outros[0], 1, 2))   # jogador 2 (Setas): personagem aleatório, spawn (13,11)
+        usados = [info[0] for info in atores_info]
+        outros = [i for i in range(N) if i not in usados]
         random.shuffle(outros)
-        ids = [escolhido] + outros[:3]
-        self.atores = [Ator(i, SPAWNS[k], k == 0, CORES[k]) for k, i in enumerate(ids)]
+        for i in range(4 - len(atores_info)):   # completa com bots até 4 atores
+            atores_info.append((outros[i], len(atores_info), None))
+        self.atores = [Ator(ident, SPAWNS[pos_idx], jogador_id is not None, CORES[idx % len(CORES)], jogador_id)
+                       for idx, (ident, pos_idx, jogador_id) in enumerate(atores_info)]
         self.fim = None
 
     # ---------- regras ----------
@@ -349,20 +361,34 @@ class Jogo:
                 continue
             if a.humano:
                 d = None
-                if teclas[pygame.K_UP] or teclas[pygame.K_w]: d = DIRS[0]
-                elif teclas[pygame.K_DOWN] or teclas[pygame.K_s]: d = DIRS[1]
-                elif teclas[pygame.K_LEFT] or teclas[pygame.K_a]: d = DIRS[2]
-                elif teclas[pygame.K_RIGHT] or teclas[pygame.K_d]: d = DIRS[3]
+                if a.jogador_id == 1:   # jogador 1: WASD (no modo 1P, setas também movem)
+                    if teclas[pygame.K_w] or (self.num_jogadores < 2 and teclas[pygame.K_UP]): d = DIRS[0]
+                    elif teclas[pygame.K_s] or (self.num_jogadores < 2 and teclas[pygame.K_DOWN]): d = DIRS[1]
+                    elif teclas[pygame.K_a] or (self.num_jogadores < 2 and teclas[pygame.K_LEFT]): d = DIRS[2]
+                    elif teclas[pygame.K_d] or (self.num_jogadores < 2 and teclas[pygame.K_RIGHT]): d = DIRS[3]
+                elif a.jogador_id == 2:   # jogador 2: Setas (exclusivo)
+                    if teclas[pygame.K_UP]: d = DIRS[0]
+                    elif teclas[pygame.K_DOWN]: d = DIRS[1]
+                    elif teclas[pygame.K_LEFT]: d = DIRS[2]
+                    elif teclas[pygame.K_RIGHT]: d = DIRS[3]
                 if d:
                     self.mover(a, d)
                     a.cd = 130
             else:
                 self.bot(a)
                 a.cd = 260
-        if not self.atores[0].vivo:
-            self.fim = "Você foi eliminado!"
-        elif not any(a.vivo for a in self.atores[1:]):
-            self.fim = "Você venceu!"
+        humanos = [a for a in self.atores if a.humano]
+        if len(humanos) == 1:
+            if not self.atores[0].vivo:
+                self.fim = "Você foi eliminado!"
+            elif not any(a.vivo for a in self.atores[1:]):
+                self.fim = "Você venceu!"
+        elif len(humanos) == 2:   # modo local: o último humano vivo vence
+            vivos = [a for a in humanos if a.vivo]
+            if not vivos:
+                self.fim = "Empate!"
+            elif len(vivos) == 1:
+                self.fim = "Jogador 1 (WASD) venceu!" if vivos[0].jogador_id == 1 else "Jogador 2 (Setas) venceu!"
 
     # ---------- desenho ----------
     def desenhar(self):
@@ -457,7 +483,7 @@ def menu_manual():
         tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 40)))
         texto = [
             "Objetivo: Elimine todos os outros jogadores/bots usando bombas.",
-            "Controles: WASD ou Setas para mover; Espaço/Enter para soltar bomba.",
+            "Controles: J1 usa WASD + Espaço; J2 usa Setas + Enter (no modo 1P, os dois esquemas funcionam).",
             "Power-ups:",
             "- R (Vermelho): Aumenta o alcance da explosão.",
             "- + (Azul): Aumenta o número de bombas que você pode ter ativas.",
@@ -506,6 +532,42 @@ def tela_inicial():
         desenhar_menu(opcoes, selecionado, "BomberWeb")
         clock.tick(60)
 
+
+def escolha_modo():
+    """Tela com 2 cards para escolher o modo. Retorna 2 (2 jogadores) ou 1 (vs bots); None se Esc."""
+    selecionado = 0
+    cartas = [pygame.Rect(75, 190, 210, 170), pygame.Rect(315, 190, 210, 170)]
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.MOUSEBUTTONDOWN:
+                for i, c in enumerate(cartas):
+                    if c.collidepoint(e.pos):
+                        if i == selecionado: return 2 - i   # 1º card = 2 jogadores, 2º = 1 jogador
+                        selecionado = i
+            if e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_ESCAPE: return None
+                if e.key in (pygame.K_LEFT, pygame.K_RIGHT): selecionado = 1 - selecionado
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE): return 2 - selecionado
+        tela.fill((20, 22, 31))
+        t = fonte_g.render("Escolha o modo", True, (255, 159, 28))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 50)))
+        for i, c in enumerate(cartas):
+            pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
+            if i == selecionado:
+                pygame.draw.rect(tela, (255, 159, 28), c, 3, border_radius=12)
+            tit = fonte_m.render("2 Jogadores" if i == 0 else "1 Jogador vs Bots", True,
+                                 (255, 159, 28) if i == selecionado else (255, 255, 255))
+            tela.blit(tit, tit.get_rect(center=(c.centerx, c.y + 30)))
+            linhas = (["Local, no mesmo PC", "", "J1: WASD + Espaço", "J2: Setas + Enter"] if i == 0
+                      else ["Você contra 3 bots", "", "WASD ou Setas", "Espaço/Enter = bomba"])
+            for j, lin in enumerate(linhas):
+                tt = fonte.render(lin, True, (200, 200, 200))
+                tela.blit(tt, tt.get_rect(center=(c.centerx, c.y + 72 + j * 24)))
+        t = fonte.render("Clique ou use as setas, Enter para escolher   |   Esc = voltar", True, (150, 150, 150))
+        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 500)))
+        pygame.display.flip()
+        clock.tick(60)
 
 
 def selecao():
@@ -605,6 +667,8 @@ def main():
     abertura()
     while True:
         tela_inicial()   # menu; só sai daqui quando o jogador escolhe "Jogar"
+        modo = escolha_modo()
+        if modo is None: continue   # Esc na tela de modo -> volta ao menu
         while True:
             escolhido = selecao()
             idx_mapa = selecao_mapa()
@@ -612,7 +676,7 @@ def main():
                 continue
             break
         mapa = MAPAS[idx_mapa]
-        jogo = Jogo(escolhido, mapa)
+        jogo = Jogo(escolhido, mapa, modo)
         while True:
             dt = clock.tick(60)
             for e in pygame.event.get():
@@ -623,9 +687,15 @@ def main():
                         break
                     if e.key in (pygame.K_SPACE, pygame.K_RETURN):
                         if jogo.fim:
-                            jogo = Jogo(escolhido, mapa)
+                            jogo = Jogo(escolhido, mapa, modo)
                         else:
-                            jogo.por_bomba(jogo.atores[0])
+                            if modo >= 2:   # 2P: J1 usa ESPAÇO, J2 usa ENTER
+                                if jogo.atores[0].jogador_id == 1 and e.key == pygame.K_SPACE:
+                                    jogo.por_bomba(jogo.atores[0])
+                                elif jogo.atores[1] and jogo.atores[1].humano and jogo.atores[1].jogador_id == 2 and e.key == pygame.K_RETURN:
+                                    jogo.por_bomba(jogo.atores[1])
+                            else:   # 1P: qualquer um funciona
+                                jogo.por_bomba(jogo.atores[0])
             else:
                 if not jogo.fim:
                     jogo.atualizar(dt, pygame.key.get_pressed())
