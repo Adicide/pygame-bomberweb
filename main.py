@@ -604,7 +604,7 @@ def selecao(num_jogadores):
                         else:
                             return escolhidos
             if e.type == pygame.KEYDOWN:
-                if e.key == pygame.K_ESCAPE: return None
+                if e.key == pygame.K_ESCAPE and num_jogadores == 1: return None
                 if e.key == pygame.K_RIGHT: foco = (foco + 1) % len(cartas)
                 if e.key == pygame.K_LEFT: foco = (foco - 1) % len(cartas)
                 if e.key == pygame.K_DOWN: foco = (foco + 3) % len(cartas)
