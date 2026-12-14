@@ -305,7 +305,7 @@ class Jogo:
     def bot(self, a):
         pg = self.perigo()
         if (a.x, a.y) in pg:
-            if random.random() < .85:   # 15% de chance de hesitar um instante antes de fugir (reação imperfeita)
+            if random.random() < .75:   # 25% de chance de hesitar um instante ao fugir (era 15%)
                 d = self.passo_seguro(a, pg)
                 if d:
                     self.mover(a, d)
@@ -313,7 +313,7 @@ class Jogo:
         alvos = self.explosao(a.x, a.y, a.alcance)
         vale = any(self.grade[y][x] == 2 or any(o is not a and o.vivo and (o.x, o.y) == (x, y) for o in self.atores)
                    for x, y in alvos)
-        if vale and self.ativas(a) < a.max_bombas and random.random() < .55:   # menos gatilho para bombardear
+        if vale and self.ativas(a) < a.max_bombas and random.random() < .35:   # menor frequência ao plantar bombas (era 55%)
             hip = {"x": a.x, "y": a.y, "r": a.alcance}
             if self.passo_seguro(a, self.perigo([hip])):
                 self.por_bomba(a)
@@ -323,10 +323,11 @@ class Jogo:
             return
         inim = [o for o in self.atores if o is not a and o.vivo]
         d = random.choice(opcoes)
-        if inim and random.random() < .4:   # só às vezes persegue; no resto, anda por conta própria
+        if inim and random.random() < .25:   # menor frequência de perseguição direta (era 40%)
             t = min(inim, key=lambda o: abs(o.x - a.x) + abs(o.y - a.y))
             d = min(opcoes, key=lambda d: abs(t.x - a.x - d[0]) + abs(t.y - a.y - d[1]))
-        self.mover(a, d)
+        if random.random() < .85:   # 15% de chance de hesitar durante movimentação normal
+            self.mover(a, d)
 
     # ---------- atualização ----------
     def atualizar(self, dt, teclas):
