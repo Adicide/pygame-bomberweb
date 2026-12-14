@@ -40,10 +40,10 @@ Existem 6 mapas temáticos com layouts e dinâmicas variadas:
 
 ## 📖 Manual Resumido
 
-### Objetivo
+### 🎯 Objetivo
 Sobreviver na arena destruindo blocos com bombas, coletando power-ups e eliminando todos os oponentes (jogadores e bots) antes que eles te eliminem!
 
-### Controles
+### 🕹️ Controles
 - **Jogador 1 (Modo 1P e 2P)**:
   - **Movimentação**: Teclas `W`, `A`, `S`, `D` *(no modo 1P, as setas do teclado também funcionam)*
   - **Plantar Bomba**: Tecla `Espaço`
