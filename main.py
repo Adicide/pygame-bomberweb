@@ -424,7 +424,7 @@ class Jogo:
             x += img.get_width() + 16
         if self.fim:
             sombra = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
-            cor_sombra = (200, 0, 0, 170) if "venceu" not in self.fim.lower() else (0, 200, 0, 170)
+            cor_sombra = (128, 128, 128, 100) if self.fim.lower() == "empate!" else (200, 0, 0, 170) if "venceu" not in self.fim.lower() else (0, 200, 0, 170)
             sombra.fill(cor_sombra)
             tela.blit(sombra, (0, 0))
             t = fonte_g.render(self.fim, True, (255, 255, 255))
