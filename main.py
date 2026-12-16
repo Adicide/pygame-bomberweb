@@ -170,7 +170,98 @@ try:   # ícone da janela: usa a logo do jogo (definir antes do set_mode, como o
     pygame.display.set_icon(_icone)
 except (FileNotFoundError, pygame.error):
     pass   # sem sprites/logo.png, mantém o ícone padrão
-tela = pygame.display.set_mode((W * T, H * T + HUD))
+# A janela agora é fixa em 800x600, mas o jogo renderiza na área de 600x560 centralizada
+TELA_W, TELA_H = 800, 600
+tela_render = pygame.Surface((W * T, H * T + HUD))
+tela = pygame.display.set_mode((TELA_W, TELA_H))
+
+# Função auxiliar para desenhar centralizado na tela real (800x600)
+def blit_centralizado(fonte_obj, texto, cor, y):
+    t = fonte_obj.render(texto, True, cor)
+    tela.blit(t, t.get_rect(center=(TELA_W // 2, y)))
+
+# Substituindo chamadas de 'tela' por 'tela_render' ou centralização nas funções de menu
+def desenhar_menu(opcoes, selecionado, titulo):
+    tela.fill((20, 22, 31))
+    t = fonte_g.render(titulo, True, (255, 159, 28))
+    tela.blit(t, t.get_rect(center=(TELA_W // 2, 50)))
+    for i, op in enumerate(opcoes):
+        y = 150 + i * 80
+        cor = (255, 159, 28) if i == selecionado else (220, 220, 220)
+        t = fonte_m.render(op, True, cor)
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, y)))
+    pygame.display.flip()
+
+def menu_manual():
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE: return
+        tela.fill((20, 22, 31))
+        t = fonte_g.render("Manual", True, (255, 159, 28))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 40)))
+        texto = [
+            "Objetivo: Elimine todos os outros jogadores/bots usando bombas.",
+            "Controles: J1 usa WASD + Espaço; J2 usa Setas + Enter.",
+            "Power-ups: R (alcance), + (mais bombas).",
+            "Aperte Esc para voltar."
+        ]
+        for i, linha in enumerate(texto):
+            t = fonte_p.render(linha, True, (255, 255, 255))
+            tela.blit(t, (100, 100 + i * 40))
+        pygame.display.flip()
+        clock.tick(60)
+
+def menu_config():
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE: return
+        tela.fill((20, 22, 31))
+        blit_centralizado(fonte_g, "Configurações", (255, 159, 28), 40)
+        blit_centralizado(fonte_m, "Em breve: Áudio e efeitos sonoros", (220, 220, 220), 200)
+        blit_centralizado(fonte_p, "Aperte Esc para voltar.", (150, 150, 150), 500)
+        pygame.display.flip()
+        clock.tick(60)
+
+def escolha_modo():
+    """Tela com 2 cards para escolher o modo. Retorna 2 (2 jogadores) ou 1 (vs bots); None se Esc."""
+    selecionado = 0
+    # Centralizando os cartões na tela de 800x600
+    cartas = [pygame.Rect(175, 190, 210, 170), pygame.Rect(415, 190, 210, 170)]
+    while True:
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT: pygame.quit(); sys.exit()
+            if e.type == pygame.MOUSEBUTTONDOWN:
+                for i, c in enumerate(cartas):
+                    if c.collidepoint(e.pos):
+                        if i == selecionado: return 2 - i
+                        selecionado = i
+            if e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_ESCAPE: return None
+                if e.key in (pygame.K_LEFT, pygame.K_RIGHT): selecionado = 1 - selecionado
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE): return 2 - selecionado
+        tela.fill((20, 22, 31))
+        blit_centralizado(fonte_g, "Escolha o modo", (255, 159, 28), 50)
+        for i, c in enumerate(cartas):
+            pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
+            if i == selecionado:
+                pygame.draw.rect(tela, (255, 159, 28), c, 3, border_radius=12)
+            tit = fonte_m.render("2 Jogadores" if i == 0 else "1 Jogador vs Bots", True,
+                                 (255, 159, 28) if i == selecionado else (255, 255, 255))
+            tela.blit(tit, tit.get_rect(center=(c.centerx, c.y + 30)))
+            linhas = (["Local, no mesmo PC", "", "J1: WASD+Espaço", "J2: Setas+Enter"] if i == 0
+                      else ["Você vs 3 bots", "", "WASD/Setas", "Espaço/Enter=bomba"])
+            for j, lin in enumerate(linhas):
+                tt = fonte.render(lin, True, (200, 200, 200))
+                tela.blit(tt, tt.get_rect(center=(c.centerx, c.y + 72 + j * 24)))
+        blit_centralizado(fonte, "Clique ou setas, Enter para escolher | Esc = voltar", (150, 150, 150), 500)
+        pygame.display.flip()
+        clock.tick(60)
+
+# Para a tela de seleção de personagens e mapa, o ajuste deve seguir a mesma lógica de centralização.
+# Como o código é longo, vou focar na renderização principal do jogo (Classe Jogo) primeiro.
+# A tela de seleção precisará de ajustes manuais nas coordenadas dos objetos (Rects).
 pygame.display.set_caption("BomberWeb")
 clock = pygame.time.Clock()
 fonte = pygame.font.SysFont(None, 24)
@@ -389,49 +480,53 @@ class Jogo:
             elif len(vivos) == 1:
                 self.fim = "Jogador 1 (WASD) venceu!" if vivos[0].jogador_id == 1 else "Jogador 2 (Setas) venceu!"
 
-    # ---------- desenho ----------
+    # Em vez de desenhar diretamente na 'tela', desenhamos na 'tela_render'
     def desenhar(self):
-        tela.fill((0, 0, 0))
+        tela_render.fill((0, 0, 0))
         for y in range(H):
             for x in range(W):
                 g = self.grade[y][x]
                 r = pygame.Rect(x * T, y * T + HUD, T, T)
                 tm = self.tema
                 cor = tm["parede"] if g == 1 else tm["bloco"] if g == 2 else tm["chao"][(x + y) % 2]
-                pygame.draw.rect(tela, cor, r)
+                pygame.draw.rect(tela_render, cor, r)
                 if g == 2:
-                    pygame.draw.rect(tela, tm["bloco_borda"], r.inflate(-6, -6), 2)
+                    pygame.draw.rect(tela_render, tm["bloco_borda"], r.inflate(-6, -6), 2)
                 p = self.pu[y][x]
                 if g == 0 and p:
-                    pygame.draw.rect(tela, (255, 89, 94) if p == "r" else (25, 130, 196), r.inflate(-20, -20))
-                    tela.blit(fonte.render("R" if p == "r" else "+", True, (255, 255, 255)), (r.x + 14, r.y + 12))
+                    pygame.draw.rect(tela_render, (255, 89, 94) if p == "r" else (25, 130, 196), r.inflate(-20, -20))
+                    tela_render.blit(fonte.render("R" if p == "r" else "+", True, (255, 255, 255)), (r.x + 14, r.y + 12))
         for b in self.bombas:
             raio = 13 + int(2 * pygame.math.Vector2(1, 0).rotate(b["t"] * 0.2).x)
-            pygame.draw.circle(tela, (17, 17, 17), (b["x"] * T + 20, b["y"] * T + 22 + HUD), raio)
-            pygame.draw.rect(tela, (255, 159, 28), (b["x"] * T + 18, b["y"] * T + 4 + HUD, 4, 6))
+            pygame.draw.circle(tela_render, (17, 17, 17), (b["x"] * T + 20, b["y"] * T + 22 + HUD), raio)
+            pygame.draw.rect(tela_render, (255, 159, 28), (b["x"] * T + 18, b["y"] * T + 4 + HUD, 4, 6))
         for f in self.fogos:
             cor = (255, 183, 3) if f["t"] > 200 else (251, 86, 7)
-            pygame.draw.rect(tela, cor, (f["x"] * T + 4, f["y"] * T + 4 + HUD, T - 8, T - 8))
+            pygame.draw.rect(tela_render, cor, (f["x"] * T + 4, f["y"] * T + 4 + HUD, T - 8, T - 8))
         for a in self.atores:
             if a.vivo:
                 cx, base = a.x * T + 20, a.y * T + HUD + T
-                pygame.draw.ellipse(tela, a.cor, (cx - 16, base - 9, 32, 12), 3)   # anel da cor do jogador
+                pygame.draw.ellipse(tela_render, a.cor, (cx - 16, base - 9, 32, 12), 3)   # anel da cor do jogador
                 spr = SPR_P[a.id][0 if a.mov <= 0 else 1 + a.passo]
-                tela.blit(spr, spr.get_rect(midbottom=(cx, base)))
+                tela_render.blit(spr, spr.get_rect(midbottom=(cx, base)))
         x = 6
         for a in self.atores:
             img = fonte.render(("" if a.vivo else "X ") + NOMES[a.id], True, a.cor)
-            tela.blit(img, (x, 10))
+            tela_render.blit(img, (x, 10))
             x += img.get_width() + 16
         if self.fim:
-            sombra = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+            sombra = pygame.Surface(tela_render.get_size(), pygame.SRCALPHA)
             cor_sombra = (128, 128, 128, 100) if self.fim.lower() == "empate!" else (200, 0, 0, 170) if "venceu" not in self.fim.lower() else (0, 200, 0, 170)
             sombra.fill(cor_sombra)
-            tela.blit(sombra, (0, 0))
+            tela_render.blit(sombra, (0, 0))
             t = fonte_g.render(self.fim, True, (255, 255, 255))
-            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 250)))
+            tela_render.blit(t, t.get_rect(center=(tela_render.get_width() // 2, 250)))
             t = fonte.render("Enter = jogar de novo   |   Esc = menu", True, (255, 255, 255))
-            tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 300)))
+            tela_render.blit(t, t.get_rect(center=(tela_render.get_width() // 2, 300)))
+
+        # Blita o render final na tela centralizada
+        tela.fill((20, 22, 31))
+        tela.blit(tela_render, ((TELA_W - tela_render.get_width()) // 2, (TELA_H - tela_render.get_height()) // 2))
 
 
 def abertura():
@@ -574,10 +669,11 @@ def selecao(num_jogadores):
     escolhidos = [None, None]
     jogador_atual = 0  # 0 para J1, 1 para J2
 
+    # Centralizando os cartões na tela de 800x600 (ajustado para 4 colunas)
     cartas = []
     for i in range(N):
-        cartas.append(pygame.Rect(20 + (i % 4) * 145, 100 + (i // 4) * 130, 140, 120))
-    botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
+        cartas.append(pygame.Rect(70 + (i % 4) * 165, 120 + (i // 4) * 130, 140, 120))
+    botao = pygame.Rect(TELA_W // 2 - 80, 520, 160, 50)
 
     # Índice do personagem sendo focado pelo cursor
     foco = 0
@@ -630,14 +726,14 @@ def selecao(num_jogadores):
 
         tela.fill((20, 22, 31))
         t = fonte_g.render("BomberWeb", True, (255, 159, 28))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 34)))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 40)))
 
         if num_jogadores == 1:
             txt_jogador = "Escolha seu personagem"
         else:
             txt_jogador = f"Jogador {jogador_atual + 1}: Escolha seu personagem"
         t = fonte.render(txt_jogador, True, (220, 220, 220))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 74)))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 85)))
 
         bloqueado_foco = (num_jogadores == 2 and jogador_atual == 1 and foco == escolhidos[0])
 
@@ -690,7 +786,7 @@ def selecao(num_jogadores):
                 cor_msg = (150, 150, 150)
 
         t = fonte.render(msg, True, cor_msg)
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 490)))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 500)))
 
         pygame.display.flip()
         clock.tick(60)
@@ -715,8 +811,8 @@ PREVIAS = [previa(m) for m in MAPAS]
 def selecao_mapa():
     """Retorna o índice do mapa escolhido, ou None se o jogador apertar Esc (volta aos personagens)."""
     escolhido = 0
-    cartas = [pygame.Rect(40 + (i % 3) * 180, 120 + (i // 3) * 190, 160, 170) for i in range(len(MAPAS))]
-    botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
+    cartas = [pygame.Rect(95 + (i % 3) * 200, 150 + (i // 3) * 190, 160, 170) for i in range(len(MAPAS))]
+    botao = pygame.Rect(TELA_W // 2 - 80, 520, 160, 50)
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT: pygame.quit(); sys.exit()
@@ -729,9 +825,9 @@ def selecao_mapa():
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE): return escolhido
         tela.fill((20, 22, 31))
         t = fonte_g.render("Escolha o mapa", True, (255, 159, 28))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 50)))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 50)))
         t = fonte.render("Clique ou use as setas, Enter para jogar   |   Esc = voltar", True, (220, 220, 220))
-        tela.blit(t, t.get_rect(center=(tela.get_width() // 2, 90)))
+        tela.blit(t, t.get_rect(center=(TELA_W // 2, 90)))
         for i, c in enumerate(cartas):
             pygame.draw.rect(tela, (35, 39, 56), c, border_radius=12)
             if i == escolhido:
