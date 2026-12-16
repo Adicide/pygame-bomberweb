@@ -1,12 +1,12 @@
 """BomberWeb - jogo estilo Bomberman feito com pygame-ce (com sprites).
 Instalar:  pip install pygame-ce
 Rodar:     python main.py
-Os sprites ficam em sprites/personagemN_parado.png, _andando1.png e _andando2.png (N = 1 a 9)."""
+Os sprites ficam em sprites/personagemN_parado.png, _andando1.png e _andando2.png (N = 1 a 10)."""
 import os, random, sys
 import pygame
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-NOMES = ["LG TV", "Toguro", "Renan", "Azevedo", "Minora", "Silvia", "Heytor Japão", "Gilberto", "Dani"]
+NOMES = ["LG TV", "Toguro", "Renan", "Azevedo", "Minora", "Silvia", "Heytor Japão", "Gilberto", "Dani", "Arthur"]
 N = len(NOMES)
 POSES = ["parado", "andando1", "andando2"]
 
@@ -576,7 +576,7 @@ def selecao(num_jogadores):
 
     cartas = []
     for i in range(N):
-        cartas.append(pygame.Rect(40 + (i % 3) * 180, 100 + (i // 3) * 130, 160, 120))
+        cartas.append(pygame.Rect(20 + (i % 4) * 145, 100 + (i // 4) * 130, 140, 120))
     botao = pygame.Rect(tela.get_width() // 2 - 80, 510, 160, 50)
 
     # Índice do personagem sendo focado pelo cursor
@@ -620,8 +620,8 @@ def selecao(num_jogadores):
                 if e.key == pygame.K_ESCAPE: return None
                 if e.key == pygame.K_RIGHT: foco = (foco + 1) % len(cartas)
                 if e.key == pygame.K_LEFT: foco = (foco - 1) % len(cartas)
-                if e.key == pygame.K_DOWN: foco = (foco + 3) % len(cartas)
-                if e.key == pygame.K_UP: foco = (foco - 3) % len(cartas)
+                if e.key == pygame.K_DOWN: foco = (foco + 4) % len(cartas)
+                if e.key == pygame.K_UP: foco = (foco - 4) % len(cartas)
 
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE):
                     res = confirmar(foco)

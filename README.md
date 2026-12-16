@@ -18,7 +18,7 @@ Projeto da disciplina de Introdução à Lógica e Programação, focado em faze
 - **2 Jogadores (Modo Local)**: Modo multiplayer local para duas pessoas no mesmo computador. O Jogador 1 e o Jogador 2 se enfrentam junto com bots para completar a arena.
 
 ## 👥 Personagens
-O jogo conta com 9 personagens inspirados em figuras de Infoweb:
+O jogo conta com 10 personagens inspirados em figuras de Infoweb:
 1. **LG TV**
 2. **Toguro**
 3. **Renan**
@@ -28,6 +28,7 @@ O jogo conta com 9 personagens inspirados em figuras de Infoweb:
 7. **Heytor Japão**
 8. **Gilberto**
 9. **Dani**
+10. **Arthur**
 
 ## 🗺️ Mapas
 Existem 6 mapas temáticos com layouts e dinâmicas variadas:
