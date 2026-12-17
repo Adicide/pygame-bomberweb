@@ -164,6 +164,31 @@ def validar_mapa(m):
 for _m in MAPAS:
     validar_mapa(_m)
 
+# Som de vitória (toca 1 vez ao fim da partida).
+# Também coloque os efeitos sonoros para quando o usuário move o seletor e seleciona algo.
+
+# Inicialização de áudio
+pygame.mixer.init()
+SOUNDS = {
+    "menu": pygame.mixer.Sound(os.path.join(BASE, "sounds", "menu_music.wav")),
+    "map": pygame.mixer.Sound(os.path.join(BASE, "sounds", "map_music.wav")),
+    "bomb": pygame.mixer.Sound(os.path.join(BASE, "sounds", "bomb_plant.wav")),
+    "explosion": pygame.mixer.Sound(os.path.join(BASE, "sounds", "explosion.wav")),
+    "powerup": pygame.mixer.Sound(os.path.join(BASE, "sounds", "powerup.wav")),
+    "win": pygame.mixer.Sound(os.path.join(BASE, "sounds", "win.wav")),
+    "lose": pygame.mixer.Sound(os.path.join(BASE, "sounds", "gameover.wav")),
+    "select": pygame.mixer.Sound(os.path.join(BASE, "sounds", "select.wav")),
+}
+
+def play_music(key):
+    pygame.mixer.music.stop()
+    # Para músicas mais longas, idealmente usar mixer.music para streaming,
+    # mas para esse projeto simples, mixer.Sound funciona.
+    SOUNDS[key].play(-1)
+
+def play_sfx(key):
+    SOUNDS[key].play()
+
 pygame.init()
 try:   # ícone da janela: usa a logo do jogo (definir antes do set_mode, como o pygame recomenda)
     _icone = pygame.transform.smoothscale(pygame.image.load(os.path.join(BASE, "sprites", "logo.png")), (32, 32))
@@ -357,6 +382,7 @@ class Jogo:
     def por_bomba(self, a):
         if a.vivo and self.ativas(a) < a.max_bombas and not self.bomba_em(a.x, a.y):
             self.bombas.append({"x": a.x, "y": a.y, "t": 2200, "dono": a, "r": a.alcance})
+            play_sfx("bomb")
 
     def perigo(self, extra=()):
         s = set()
@@ -372,6 +398,7 @@ class Jogo:
             a.mov, a.passo = 220, 1 - a.passo
             p = self.pu[ny][nx]
             if p:
+                play_sfx("powerup")
                 if p == "r":
                     a.alcance += 1
                 else:
@@ -429,6 +456,7 @@ class Jogo:
             if not b:
                 break
             self.bombas.remove(b)
+            play_sfx("explosion")
             for x, y in self.explosao(b["x"], b["y"], b["r"]):
                 if self.grade[y][x] == 2:
                     self.grade[y][x] = 0
@@ -446,6 +474,7 @@ class Jogo:
             a.mov -= dt
             if any(f["x"] == a.x and f["y"] == a.y for f in self.fogos):
                 a.vivo = False
+                play_sfx("lose")
                 continue
             if a.cd > 0:
                 continue
