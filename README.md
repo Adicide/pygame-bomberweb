@@ -16,9 +16,11 @@ Projeto da disciplina de Introdução à Lógica e Programação, focado em faze
 ## 🎮 Modos de Jogo
 - **1 Jogador vs Bots**: Você joga sozinho contra 3 bots controlados por inteligência artificial em uma batalha todos contra todos.
 - **2 Jogadores (Modo Local)**: Modo multiplayer local para duas pessoas no mesmo computador. O Jogador 1 e o Jogador 2 se enfrentam junto com bots para completar a arena.
+- **Modo Competição**: 4 jogadores avançam das semi-finais até a final, que irá determinar o grande vencedor. Também conta com disputa de 3º lugar.
+- **Chefão**: Você precisa enfrentar o chefão! Escolha se fará isso sozinho, com mais 1 jogador ou também com bots.
 
 ## 👥 Personagens
-O jogo conta com 10 personagens inspirados em figuras de Infoweb:
+O jogo conta com personagens inspirados em figuras de Infoweb:
 1. **LG TV**
 2. **Toguro**
 3. **Renan**
@@ -29,6 +31,7 @@ O jogo conta com 10 personagens inspirados em figuras de Infoweb:
 8. **Gilberto**
 9. **Dani**
 10. **Arthur**
+*E muito mais!*
 
 ## 🗺️ Mapas
 Existem 6 mapas temáticos com layouts e dinâmicas variadas:
@@ -39,7 +42,7 @@ Existem 6 mapas temáticos com layouts e dinâmicas variadas:
 5. **Diamante**: Estrutura interna em formato de losango/diamante.
 6. **Fortalezas**: Quatro fortificações nos cantos do mapa com caminhos centrais.
 
-## 📖 Manual Resumido
+## 📖 Manual
 
 ### 🎯 Objetivo
 Sobreviver na arena destruindo blocos com bombas, coletando power-ups e eliminando todos os oponentes (jogadores e bots) antes que eles te eliminem!
@@ -64,3 +67,4 @@ Ao destruir blocos com bombas, você pode encontrar os seguintes power-ups:
 ### 💡 Dicas de Sobrevivência
 - Cuidado para não se prender em becos sem saída ao colocar uma bomba!
 - Fique atento ao tempo de detonação das bombas e à área da explosão para não sofrer dano do próprio fogo.
+- No modo Chefão, não se aproxime muito dele para que você não seja derrotado!
