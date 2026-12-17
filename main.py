@@ -209,10 +209,16 @@ SOUNDS = {
     "lose": pygame.mixer.Sound(os.path.join(BASE, "sounds", "gameover.wav")),
     "select": pygame.mixer.Sound(os.path.join(BASE, "sounds", "select.wav")),
 }
+SOUNDS["menu"].set_volume(0.25)
 
 def play_music(key):
     pygame.mixer.music.stop()
     SOUNDS[key].play(-1)
+
+
+def parar_musica():
+    """Para a música do menu (tocada em loop em um canal do mixer)."""
+    SOUNDS["menu"].stop()
 
 def play_sfx(key):
     SOUNDS[key].play()
@@ -369,6 +375,7 @@ class Jogo:
             for idx, (ident, pos_idx, jogador_id) in enumerate(atores_info)
         ]
         self.fim = None
+        self.som_win_tocado = False
         self.chefe = Chefe(6 + len(self.atores)) if chefao else None
 
     # ---------- regras ----------
@@ -599,6 +606,10 @@ class Jogo:
         if self.chefe:
             if self.chefe.vida <= 0:
                 self.fim = "Chefão derrotado!"
+                if not self.som_win_tocado:
+                    self.som_win_tocado = True
+                    pygame.mixer.music.stop()  # Para a música de fundo
+                    SOUNDS["win"].play()        # Toca win.wav UMA vez (remove o -1)
             elif not any(a.vivo for a in humanos):
                 self.fim = "Derrota para o chefão!"
         elif len(humanos) == 1:
@@ -606,6 +617,10 @@ class Jogo:
                 self.fim = "Você foi eliminado!"
             elif not any(a.vivo for a in self.atores[1:]):
                 self.fim = "Você venceu!"
+                if not self.som_win_tocado:
+                    self.som_win_tocado = True
+                    pygame.mixer.music.stop()
+                    SOUNDS["win"].play()
         elif len(humanos) == 2:
             vivos = [a for a in humanos if a.vivo]
             if not vivos:
@@ -617,6 +632,9 @@ class Jogo:
                     self.fim = f"{self.rotulos[v - 1]} venceu!"
                 else:
                     self.fim = "Jogador 1 (WASD) venceu!" if v == 1 else "Jogador 2 (Setas) venceu!"
+                if not self.som_win_tocado:
+                    self.som_win_tocado = True
+                    play_sfx("win")
 
     def desenhar(self):
         tela_render.fill((0, 0, 0))
@@ -691,6 +709,8 @@ def abertura():
         logo = pygame.transform.scale(logo, (logo.get_width() * 3 // 4, logo.get_height() * 3 // 4))
     except (FileNotFoundError, pygame.error):
         logo = None
+
+    play_music("menu")
     while True:
         for e in pygame.event.get():
             if e.type == pygame.QUIT or (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE):
@@ -752,25 +772,9 @@ def menu_manual():
         clock.tick(60)
 
 
-def menu_config():
-    while True:
-        for e in pygame.event.get():
-            if e.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-            if e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
-                return
-        tela.fill((20, 22, 31))
-        blit_centralizado(fonte_g, "Configurações", (255, 159, 28), 50)
-        blit_centralizado(fonte_m, "Em breve: Áudio e efeitos sonoros", (220, 220, 220), 260)
-        blit_centralizado(fonte_p, "Aperte Esc para voltar.", (150, 150, 150), 520)
-        pygame.display.flip()
-        clock.tick(60)
-
-
 def tela_inicial():
     """Menu principal com opções."""
-    opcoes = ["Jogar", "Manual", "Configurações", "Sair"]
+    opcoes = ["Jogar", "Manual", "Sair"]
     selecionado = 0
     while True:
         for e in pygame.event.get():
@@ -783,13 +787,12 @@ def tela_inicial():
                 elif e.key == pygame.K_DOWN:
                     selecionado = (selecionado + 1) % len(opcoes)
                 elif e.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    play_sfx("select")
                     if selecionado == 0:
                         return
                     elif selecionado == 1:
                         menu_manual()
                     elif selecionado == 2:
-                        menu_config()
-                    elif selecionado == 3:
                         pygame.quit()
                         sys.exit()
         desenhar_menu(opcoes, selecionado, "BomberWeb")
@@ -827,6 +830,7 @@ def escolha_modo():
                 if e.key == pygame.K_RIGHT:
                     selecionado = (selecionado + 1) % len(cartas)
                 if e.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    play_sfx("select")
                     return valores[selecionado]
         tela.fill((20, 22, 31))
         blit_centralizado(fonte_g, "Escolha o modo", (255, 159, 28), 60)
@@ -856,7 +860,9 @@ def escolha_equipe():
                 if e.key == pygame.K_ESCAPE: return None
                 if e.key == pygame.K_UP: selecionado = (selecionado - 1) % len(opcoes)
                 if e.key == pygame.K_DOWN: selecionado = (selecionado + 1) % len(opcoes)
-                if e.key in (pygame.K_RETURN, pygame.K_SPACE): return equipes[selecionado]
+                if e.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    play_sfx("select")
+                    return equipes[selecionado]
         desenhar_menu(opcoes, selecionado, "Equipe contra o Chefão")
         clock.tick(60)
 
@@ -1045,6 +1051,7 @@ def selecao_mapa(aviso=None, previas=PREVIAS):
 
 def executar_partida(personagens, mapa, modo, extra):
     """Roda a partida até o jogador voltar ao menu com Esc."""
+    parar_musica()
     jogo = Jogo(personagens, mapa, modo, **extra)
     while True:
         dt = clock.tick(60)
@@ -1054,6 +1061,7 @@ def executar_partida(personagens, mapa, modo, extra):
                 sys.exit()
             if e.type == pygame.KEYDOWN:
                 if e.key == pygame.K_ESCAPE and jogo.fim:
+                    play_music("menu")
                     return
                 if e.key in (pygame.K_SPACE, pygame.K_RETURN):
                     if jogo.fim:
@@ -1220,7 +1228,9 @@ def torneio():
     historico = []
 
     def jogar(fase, a, b, mapa_partida):
+        parar_musica()
         r = partida_torneio(fase, a, b, mapa_partida, historico)
+        play_music("menu")
         if r is None:
             return None
         vencedor, perdedor = (a, b) if r == 0 else (b, a)
