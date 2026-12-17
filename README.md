@@ -31,6 +31,7 @@ O jogo conta com personagens inspirados em figuras de Infoweb:
 8. **Gilberto**
 9. **Dani**
 10. **Arthur**
+
 *E muito mais!*
 
 ## 🗺️ Mapas
